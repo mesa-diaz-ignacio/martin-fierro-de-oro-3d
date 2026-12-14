@@ -1,5 +1,5 @@
 {
-  "name": "estatuilla-oro-3d",
+  "name": "martin-fierro-de-oro-3d",
   "version": "0.1.0",
   "description": "Estatuilla dorada del gaucho con guitarra en 3D, hecha con three.js y geometría procedural: sin modelos ni texturas para descargar.",
   "type": "module",

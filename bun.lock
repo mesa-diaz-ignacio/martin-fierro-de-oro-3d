@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "estatuilla-oro-3d",
+      "name": "martin-fierro-de-oro-3d",
       "devDependencies": {
         "@types/three": "^0.187.0",
         "three": "^0.187.0",

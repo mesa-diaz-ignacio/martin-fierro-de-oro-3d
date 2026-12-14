@@ -1,6 +1,6 @@
-# estatuilla-oro-3d
+# martin-fierro-de-oro-3d
 
-Estatuilla dorada del gaucho con guitarra en 3D, para la web. Está hecha con [three.js](https://threejs.org) y geometría procedural: no hay modelos ni texturas para descargar. Las mallas, el martillado del poncho, las rayas del cilindro y el entorno que refleja el oro se generan en el navegador.
+Estatuilla del Martín Fierro de Oro en 3D, para la web: el gaucho dorado con su guitarra. Está hecha con [three.js](https://threejs.org) y geometría procedural: no hay modelos ni texturas para descargar. Las mallas, el martillado del poncho, las rayas del cilindro y el entorno que refleja el oro se generan en el navegador.
 
 - Gaucho facetado como la pieza real, cilindro torneado y base de laca negra con una alfombrita roja de tela abajo.
 - Escena lista para usar: renderer transparente, entorno de teatro a oscuras, cañón cenital y contraluz.
@@ -10,8 +10,8 @@ Estatuilla dorada del gaucho con guitarra en 3D, para la web. Está hecha con [t
 ## Probarla
 
 ```bash
-git clone https://github.com/mesa-diaz-ignacio/estatuilla-oro-3d.git
-cd estatuilla-oro-3d
+git clone https://github.com/mesa-diaz-ignacio/martin-fierro-de-oro-3d.git
+cd martin-fierro-de-oro-3d
 npm install
 npm run dev
 ```
@@ -21,7 +21,7 @@ y abrí <http://localhost:4173/ejemplo/>.
 ## Instalación
 
 ```bash
-npm install three github:mesa-diaz-ignacio/estatuilla-oro-3d
+npm install three github:mesa-diaz-ignacio/martin-fierro-de-oro-3d
 ```
 
 `three` es una dependencia par (`>=0.160`): usa la versión que ya tenga tu proyecto.
@@ -31,7 +31,7 @@ npm install three github:mesa-diaz-ignacio/estatuilla-oro-3d
 ### Con la escena incluida
 
 ```ts
-import { crearEscena } from "estatuilla-oro-3d";
+import { crearEscena } from "martin-fierro-de-oro-3d";
 
 const lienzo = document.querySelector("canvas")!;
 const escena = crearEscena(lienzo, { dprMax: 2 });
@@ -65,7 +65,7 @@ La cámara encuadra la estatuilla entera de alto y deja lugar para que la base g
 ### Solo el modelo
 
 ```ts
-import { crearEstatuilla, ALTO } from "estatuilla-oro-3d";
+import { crearEstatuilla, ALTO } from "martin-fierro-de-oro-3d";
 
 const estatuilla = crearEstatuilla();
 estatuilla.grupo.position.y = -ALTO / 2; // el piso de la estatuilla está en y = 0
@@ -78,7 +78,7 @@ El oro es metal puro (`metalness: 1`), así que sin un `scene.environment` se ve
 
 ```tsx
 import { useEffect, useRef } from "react";
-import { crearEscena } from "estatuilla-oro-3d";
+import { crearEscena } from "martin-fierro-de-oro-3d";
 
 export function Estatuilla() {
   const ref = useRef<HTMLCanvasElement>(null);
