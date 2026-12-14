@@ -7,6 +7,8 @@ Estatuilla del Martín Fierro de Oro en 3D, para la web: el gaucho dorado con su
 - O solo el modelo (`crearEstatuilla`), para meterlo en tu propia escena.
 - Sin bucle propio: vos decidís cuándo se dibuja (scroll, arrastre, giro automático).
 
+**En vivo:** <https://martin-fierro-de-oro-3d.vercel.app>
+
 ## Probarla
 
 ```bash
