@@ -1,0 +1,32 @@
+{
+  "name": "estatuilla-oro-3d",
+  "version": "0.1.0",
+  "description": "Estatuilla dorada del gaucho con guitarra en 3D, hecha con three.js y geometría procedural: sin modelos ni texturas para descargar.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ignacio Mesa",
+  "keywords": ["three", "threejs", "3d", "webgl", "estatuilla", "gaucho", "procedural"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "src"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json && npx serve -l 4173 .",
+    "prepare": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "three": ">=0.160.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "three": "^0.187.0",
+    "typescript": "^5"
+  }
+}
