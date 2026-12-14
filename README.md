@@ -1,4 +1,4 @@
-# martin-fierro-de-oro-3d
+# Martin Fierro de Oro (3D)
 
 Estatuilla del Martín Fierro de Oro en 3D, para la web: el gaucho dorado con su guitarra. Está hecha con [three.js](https://threejs.org) y geometría procedural: no hay modelos ni texturas para descargar. Las mallas, el martillado del poncho, las rayas del cilindro y el entorno que refleja el oro se generan en el navegador.
 
