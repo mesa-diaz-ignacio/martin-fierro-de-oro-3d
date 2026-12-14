@@ -1,0 +1,125 @@
+# estatuilla-oro-3d
+
+Estatuilla dorada del gaucho con guitarra en 3D, para la web. Está hecha con [three.js](https://threejs.org) y geometría procedural: no hay modelos ni texturas para descargar. Las mallas, el martillado del poncho, las rayas del cilindro y el entorno que refleja el oro se generan en el navegador.
+
+- Gaucho facetado como la pieza real, cilindro torneado y base de laca negra.
+- Escena lista para usar: renderer transparente, entorno de teatro a oscuras, cañón cenital y contraluz.
+- O solo el modelo (`crearEstatuilla`), para meterlo en tu propia escena.
+- Sin bucle propio: vos decidís cuándo se dibuja (scroll, arrastre, giro automático).
+
+## Probarla
+
+```bash
+git clone https://github.com/mesa-diaz-ignacio/estatuilla-oro-3d.git
+cd estatuilla-oro-3d
+npm install
+npm run dev
+```
+
+y abrí <http://localhost:4173/ejemplo/>.
+
+## Instalación
+
+```bash
+npm install three github:mesa-diaz-ignacio/estatuilla-oro-3d
+```
+
+`three` es una dependencia par (`>=0.160`): usa la versión que ya tenga tu proyecto.
+
+## Uso
+
+### Con la escena incluida
+
+```ts
+import { crearEscena } from "estatuilla-oro-3d";
+
+const lienzo = document.querySelector("canvas")!;
+const escena = crearEscena(lienzo, { dprMax: 2 });
+
+new ResizeObserver(() =>
+  escena.medir(lienzo.clientWidth, lienzo.clientHeight),
+).observe(lienzo);
+
+let giro = 0;
+function cuadro() {
+  giro += 0.01;
+  escena.dibujar({
+    sube: 1, // 0 = abajo y a oscuras, 1 = arriba e iluminada
+    giro, // radianes; 0 = de frente
+    punteroX: 0, // balanceo con el puntero, de -1 a 1
+    punteroY: 0,
+    avance: 1, // de 0 a 1: hace correr los reflejos del entorno
+    ascenso: 0, // cuánto baja cuando `sube` es 0 (fracción del alto)
+  });
+  requestAnimationFrame(cuadro);
+}
+cuadro();
+
+// Al desmontar:
+// escena.dispose();
+```
+
+La cámara encuadra la estatuilla entera de alto y deja lugar para que la base gire sin cortarse. El lienzo es transparente: el fondo lo pone tu CSS.
+
+### Solo el modelo
+
+```ts
+import { crearEstatuilla, ALTO } from "estatuilla-oro-3d";
+
+const estatuilla = crearEstatuilla();
+estatuilla.grupo.position.y = -ALTO / 2; // el piso de la estatuilla está en y = 0
+miEscena.add(estatuilla.grupo);
+```
+
+El oro es metal puro (`metalness: 1`), así que sin un `scene.environment` se ve negro. Necesita un mapa de entorno (por ejemplo `RoomEnvironment` con `PMREMGenerator`) o la escena incluida.
+
+### Con React
+
+```tsx
+import { useEffect, useRef } from "react";
+import { crearEscena } from "estatuilla-oro-3d";
+
+export function Estatuilla() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const lienzo = ref.current!;
+    const escena = crearEscena(lienzo);
+    const medir = () => escena.medir(lienzo.clientWidth, lienzo.clientHeight);
+    const ro = new ResizeObserver(medir);
+    ro.observe(lienzo);
+    let raf = 0;
+    let giro = 0;
+    const cuadro = () => {
+      giro += 0.008;
+      escena.dibujar({ sube: 1, giro, punteroX: 0, punteroY: 0, avance: 1, ascenso: 0 });
+      raf = requestAnimationFrame(cuadro);
+    };
+    cuadro();
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      escena.dispose();
+    };
+  }, []);
+  return <canvas ref={ref} style={{ width: "100%", height: "100%" }} />;
+}
+```
+
+Con Next.js, cargá el componente solo en el cliente (`"use client"` y, si querés, `dynamic(..., { ssr: false })`): usa `document` para generar las texturas.
+
+## API
+
+| Exporta | Qué es |
+| --- | --- |
+| `crearEscena(canvas, { dprMax? })` | Renderer, entorno, luces y cámara. Devuelve `{ medir, dibujar, triangulos, dispose }`. |
+| `crearEstatuilla()` | El modelo solo: `{ grupo, laca, materiales, rayas, triangulos, dispose }`. |
+| `ALTO` | Alto de la estatuilla en unidades de three (11,38). |
+| `RADIO` | Radio que barre la base al girar. |
+
+## Aviso
+
+Es un modelo hecho a mano e inspirado en la estatuilla del premio Martín Fierro. No lleva logos, placas ni marcas, y no tiene relación con APTRA ni con los premios.
+
+## Licencia
+
+[MIT](LICENSE)
