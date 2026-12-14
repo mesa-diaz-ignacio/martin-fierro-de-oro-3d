@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Estatuilla de oro 3D</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: radial-gradient(ellipse at 50% 40%, #2a1a0c 0%, #0a0604 70%);
+        color: #e9c99a;
+        font: 14px/1.4 system-ui, sans-serif;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+        touch-action: none;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      p {
+        position: fixed;
+        top: 16px;
+        width: 100%;
+        margin: 0;
+        text-align: center;
+        opacity: 0.6;
+        pointer-events: none;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+          "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="lienzo" role="img" aria-label="Estatuilla dorada de un gaucho con guitarra"></canvas>
+    <p>Arrastrá para girarla; hacia arriba o abajo, para inclinarla</p>
+    <script type="module">
+      import { crearEscena } from "../dist/index.js";
+
+      const lienzo = document.getElementById("lienzo");
+      const escena = crearEscena(lienzo);
+      const medir = () => escena.medir(lienzo.clientWidth, lienzo.clientHeight);
+      new ResizeObserver(medir).observe(lienzo);
+      medir();
+
+      const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const inicio = performance.now();
+      let giro = -0.6;
+      let velocidad = 0;
+      let inclinacion = 0;
+      let arrastre = null;
+      let arrastreY = 0;
+      let px = 0;
+      let py = 0;
+
+      lienzo.addEventListener("pointerdown", (e) => {
+        arrastre = e.clientX;
+        arrastreY = e.clientY;
+        lienzo.setPointerCapture(e.pointerId);
+      });
+      lienzo.addEventListener("pointermove", (e) => {
+        px = (e.clientX / innerWidth) * 2 - 1;
+        py = (e.clientY / innerHeight) * 2 - 1;
+        if (arrastre === null) return;
+        velocidad = (e.clientX - arrastre) * 0.01;
+        giro += velocidad;
+        arrastre = e.clientX;
+        // En vertical la inclina, para ver el fieltro de abajo.
+        inclinacion = Math.max(-1.2, Math.min(1.2, inclinacion + (e.clientY - arrastreY) * 0.008));
+        arrastreY = e.clientY;
+      });
+      const soltar = () => (arrastre = null);
+      lienzo.addEventListener("pointerup", soltar);
+      lienzo.addEventListener("pointercancel", soltar);
+
+      const cuadro = (ahora) => {
+        const t = (ahora - inicio) / 1000;
+        // Sube y se enciende en los primeros dos segundos.
+        const sube = quieto ? 1 : 1 - (1 - Math.min(1, t / 2)) ** 3;
+        if (arrastre === null) {
+          // Inercia del arrastre y, cuando se apaga, un giro lento.
+          velocidad *= 0.94;
+          giro += velocidad + (quieto ? 0 : 0.004);
+          // Al soltarla vuelve sola a quedar derecha.
+          inclinacion *= 0.92;
+        }
+        escena.dibujar({
+          sube,
+          giro,
+          inclinacion,
+          punteroX: quieto ? 0 : px,
+          punteroY: quieto ? 0 : py,
+          avance: 1,
+          ascenso: 0.3,
+        });
+        requestAnimationFrame(cuadro);
+      };
+      requestAnimationFrame(cuadro);
+    </script>
+  </body>
+</html>
