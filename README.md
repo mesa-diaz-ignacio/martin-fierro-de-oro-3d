@@ -16,7 +16,7 @@ npm install
 npm run dev
 ```
 
-y abrí <http://localhost:4173/ejemplo/>.
+y abrí <http://localhost:4173>. Es la misma página que está publicada: arrastrando a los costados gira y arrastrando para arriba o abajo se inclina, así se ve la alfombrita.
 
 ## Instalación
 

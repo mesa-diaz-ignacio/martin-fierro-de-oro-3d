@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Martín Fierro de Oro 3D</title>
+    <meta
+      name="description"
+      content="La estatuilla del Martín Fierro de Oro en 3D, hecha con three.js y geometría procedural."
+    />
+    <meta name="theme-color" content="#2e1b10" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #2e1b10;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100svh;
+        cursor: grab;
+        touch-action: none;
+        opacity: 0;
+        transition: opacity 0.7s;
+      }
+      canvas.lista {
+        opacity: 1;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+          "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas
+      id="lienzo"
+      role="img"
+      aria-label="La estatuilla dorada del Martín Fierro de Oro: un gaucho con su guitarra sobre una base negra"
+    ></canvas>
+    <script type="module">
+      import { crearEscena } from "./dist/index.js";
+
+      const lienzo = document.getElementById("lienzo");
+      const tactil = matchMedia("(pointer: coarse)").matches;
+      const escena = crearEscena(lienzo, { dprMax: tactil ? 1.5 : 2 });
+      const medir = () => escena.medir(lienzo.clientWidth, lienzo.clientHeight);
+      new ResizeObserver(medir).observe(lienzo);
+      medir();
+
+      const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const inicio = performance.now();
+      // De frente y quieta, como en el laboratorio. Arrastrando a los costados gira (con inercia)
+      // y arriba o abajo se inclina; al soltarla vuelve sola a quedar derecha.
+      let giro = 0;
+      let velocidad = 0;
+      let inclinacion = 0;
+      let arrastre = null;
+      let px = 0;
+      let py = 0;
+      let suaveX = 0;
+      let suaveY = 0;
+
+      lienzo.addEventListener("pointerdown", (e) => {
+        arrastre = { x: e.clientX, y: e.clientY };
+        velocidad = 0;
+        lienzo.setPointerCapture(e.pointerId);
+      });
+      addEventListener("pointermove", (e) => {
+        if (e.pointerType === "mouse") {
+          px = (e.clientX / innerWidth) * 2 - 1;
+          py = (e.clientY / innerHeight) * 2 - 1;
+        }
+        if (!arrastre) return;
+        velocidad = (e.clientX - arrastre.x) * 0.01;
+        giro += velocidad;
+        inclinacion = Math.max(-1.2, Math.min(1.2, inclinacion + (e.clientY - arrastre.y) * 0.008));
+        arrastre = { x: e.clientX, y: e.clientY };
+      });
+      const soltar = () => (arrastre = null);
+      lienzo.addEventListener("pointerup", soltar);
+      lienzo.addEventListener("pointercancel", soltar);
+
+      const cuadro = (ahora) => {
+        const t = (ahora - inicio) / 1000;
+        // Sube y se enciende en el primer segundo y medio.
+        const sube = quieto ? 1 : 1 - (1 - Math.min(1, t / 1.5)) ** 3;
+        if (!arrastre) {
+          velocidad *= 0.94;
+          giro += velocidad;
+          inclinacion *= 0.92;
+        }
+        suaveX += ((quieto ? 0 : px) - suaveX) * 0.08;
+        suaveY += ((quieto ? 0 : py) - suaveY) * 0.08;
+        escena.dibujar({
+          sube,
+          giro,
+          inclinacion,
+          punteroX: suaveX,
+          punteroY: suaveY,
+          avance: 1,
+          ascenso: 0.3,
+        });
+        lienzo.classList.add("lista");
+        requestAnimationFrame(cuadro);
+      };
+      requestAnimationFrame(cuadro);
+    </script>
+  </body>
+</html>
