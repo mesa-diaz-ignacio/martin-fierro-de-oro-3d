@@ -1,4 +1,4 @@
-import { type OpcionesEstatuilla } from "./modelo.js";
+import { type Estatuilla, type OpcionesEstatuilla } from "./modelo.js";
 /**
  * Escena de la estatuilla: renderer transparente, entorno generado (un teatro a oscuras con
  * paneles cálidos, sin nada descargado), cañón cenital y contraluz. No anima sola: quien la usa
@@ -22,6 +22,8 @@ export type Estado = {
 export type EscenaEstatuilla = {
     medir: (ancho: number, alto: number) => void;
     dibujar: (e: Estado) => void;
+    /** Pone, cambia o saca (`false`) la placa. Se ve en el próximo `dibujar`. */
+    ponerPlaca: Estatuilla["ponerPlaca"];
     triangulos: number;
     dispose: () => void;
 };

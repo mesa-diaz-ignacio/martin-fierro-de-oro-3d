@@ -18,6 +18,7 @@ import {
 import {
   ALTO,
   crearEstatuilla,
+  type Estatuilla,
   type OpcionesEstatuilla,
   RADIO,
 } from "./modelo.js";
@@ -47,6 +48,8 @@ export type Estado = {
 export type EscenaEstatuilla = {
   medir: (ancho: number, alto: number) => void;
   dibujar: (e: Estado) => void;
+  /** Pone, cambia o saca (`false`) la placa. Se ve en el próximo `dibujar`. */
+  ponerPlaca: Estatuilla["ponerPlaca"];
   triangulos: number;
   dispose: () => void;
 };
@@ -155,7 +158,7 @@ export function crearEscena(
 
   const camara = new PerspectiveCamera(FOV, 1, 1, 200);
 
-  const estatuilla = crearEstatuilla({ fieltro: op.fieltro });
+  const estatuilla = crearEstatuilla({ fieltro: op.fieltro, placa: op.placa });
   estatuilla.laca.envMap = reflejos.difuso.texture;
   // El grupo exterior sube y baja; el interior gira sobre el eje de la estatuilla.
   const viaje = new Group();
@@ -213,6 +216,7 @@ export function crearEscena(
   return {
     medir,
     dibujar,
+    ponerPlaca: estatuilla.ponerPlaca,
     triangulos: estatuilla.triangulos,
     dispose: () => {
       estatuilla.dispose();

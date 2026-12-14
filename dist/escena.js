@@ -87,7 +87,7 @@ export function crearEscena(canvas, op = {}) {
     const reflejos = entorno(renderer);
     escena.environment = reflejos.nitido.texture;
     const camara = new PerspectiveCamera(FOV, 1, 1, 200);
-    const estatuilla = crearEstatuilla({ fieltro: op.fieltro });
+    const estatuilla = crearEstatuilla({ fieltro: op.fieltro, placa: op.placa });
     estatuilla.laca.envMap = reflejos.difuso.texture;
     // El grupo exterior sube y baja; el interior gira sobre el eje de la estatuilla.
     const viaje = new Group();
@@ -142,6 +142,7 @@ export function crearEscena(canvas, op = {}) {
     return {
         medir,
         dibujar,
+        ponerPlaca: estatuilla.ponerPlaca,
         triangulos: estatuilla.triangulos,
         dispose: () => {
             estatuilla.dispose();

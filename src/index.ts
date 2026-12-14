@@ -8,5 +8,7 @@ export {
   crearEstatuilla,
   type Estatuilla,
   type OpcionesEstatuilla,
+  type OpcionesPlaca,
+  type Renglon,
   RADIO,
 } from "./modelo.js";

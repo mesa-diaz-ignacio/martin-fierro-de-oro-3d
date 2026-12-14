@@ -18,6 +18,7 @@ import {
   Quaternion,
   RepeatWrapping,
   Shape,
+  SRGBColorSpace,
   type Texture,
   Vector2,
   Vector3,
@@ -888,6 +889,9 @@ function cilindro(): BufferGeometry {
 
 /** Tronco de pirámide de la base: alturas y semianchos de abajo y de arriba. */
 const PIRAMIDE = { y0: 0.9, y1: 3.49, a0: 1.748, a1: 1.317 };
+/** Cara del frente de la pirámide: semiancho a cada altura (para apoyar la placa). */
+const semiPiramide = (y: number) =>
+  MathUtils.mapLinear(y, PIRAMIDE.y0, PIRAMIDE.y1, PIRAMIDE.a0, PIRAMIDE.a1);
 
 /**
  * Base: de abajo hacia arriba, zócalo de canto redondo, tronco de pirámide, losa gruesa de canto
@@ -1044,6 +1048,205 @@ function fieltro(): BufferGeometry {
   g.rotateX(Math.PI / 2);
   g.translate(0, -0.001, 0);
   return g;
+}
+
+/* ---------- Placa ---------- */
+
+/** Placa del frente: centrada en la cara, con el mismo margen a cada lado arriba y abajo. */
+const MARGEN_PLACA = 0.65;
+const PLACA_Y = [0.95, 3.22] as const;
+/** Ancho del borde de arriba de la placa respecto del de abajo. */
+const TOPE_PLACA =
+  (semiPiramide(PLACA_Y[1]) - MARGEN_PLACA) /
+  (semiPiramide(PLACA_Y[0]) - MARGEN_PLACA);
+
+/** Un trapecio que sigue la pendiente de la pirámide y ocupa casi toda la cara. */
+function geometriaPlaca(): BufferGeometry {
+  const filas = 12;
+  const [yA, yB] = PLACA_Y;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  for (let j = 0; j <= filas; j++) {
+    const f = j / filas;
+    const y = MathUtils.lerp(yA, yB, f);
+    const z = semiPiramide(y) + 0.02;
+    const semi = semiPiramide(y) - MARGEN_PLACA;
+    pos.push(-semi, y, z, semi, y, z);
+    // La textura no se estira con el trapecio: arriba se recorta, así el grabado queda derecho.
+    const u = semi / (semiPiramide(yA) - MARGEN_PLACA) / 2;
+    uv.push(0.5 - u, f, 0.5 + u, f);
+    if (j < filas) {
+      const a = j * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Un renglón de la placa: el texto solo, o con un tamaño relativo (1 = normal). */
+export type Renglon = string | { texto: string; tamano?: number };
+
+export type OpcionesPlaca = {
+  /** Los renglones grabados, de arriba hacia abajo. */
+  renglones: Renglon[];
+  /**
+   * Un logo arriba de los renglones: una imagen ya cargada (img, canvas, ImageBitmap, SVG
+   * convertido a imagen). Se graba con la tinta de la placa, salvo que `logoEnColor` sea true.
+   */
+  logo?: CanvasImageSource;
+  logoEnColor?: boolean;
+  /** Familia tipográfica, en sintaxis de CSS. Por defecto, una condensada del sistema. */
+  fuente?: string;
+  /** Peso de la letra. Por defecto 700. */
+  peso?: number | string;
+  /** Color del metal y de la tinta. */
+  metal?: string;
+  tinta?: string;
+};
+
+const FUENTE_PLACA = `"DIN Condensed", "Arial Narrow", "Roboto Condensed", "sans-serif-condensed", "Helvetica Neue", Arial, sans-serif`;
+
+/**
+ * Placa grabada sobre latón satinado. El lienzo es la placa vista de frente y sin perspectiva:
+ * abajo ocupa todo el ancho y arriba se angosta con la cara de la pirámide, así que cada renglón
+ * se angosta (nunca se estira) para entrar en el ancho que tiene a su altura.
+ */
+function texturaPlaca(op: OpcionesPlaca): Texture {
+  const W = 1024;
+  const H = 1080;
+  const lienzo = document.createElement("canvas");
+  lienzo.width = W;
+  lienzo.height = H;
+  const x = lienzo.getContext("2d");
+  if (x) {
+    x.fillStyle = op.metal ?? "#e9c99a";
+    x.fillRect(0, 0, W, H);
+    // Satinado: vetas verticales muy suaves y manchas amplias, como el latón cepillado.
+    for (let i = 0; i < 26; i++) {
+      const cx = Math.random() * W;
+      const cy = Math.random() * H;
+      const r = 140 + Math.random() * 260;
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+      const claro = Math.random() > 0.5;
+      g.addColorStop(
+        0,
+        claro ? "rgba(255,236,190,0.16)" : "rgba(150,96,36,0.14)",
+      );
+      g.addColorStop(1, claro ? "rgba(255,236,190,0)" : "rgba(150,96,36,0)");
+      x.fillStyle = g;
+      x.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 900; i++) {
+      x.globalAlpha = 0.03 + Math.random() * 0.05;
+      x.fillStyle = Math.random() > 0.5 ? "#fff0cc" : "#8a5c22";
+      x.fillRect(
+        Math.random() * W,
+        Math.random() * H,
+        1 + Math.random() * 2,
+        80 + Math.random() * 380,
+      );
+    }
+    x.globalAlpha = 1;
+
+    const tinta = op.tinta ?? "#140c05";
+    /** Ancho grabable a la altura `y` del lienzo (0 = arriba). */
+    const anchoEn = (y: number) =>
+      W * (TOPE_PLACA + (1 - TOPE_PLACA) * (y / H)) * 0.8;
+    const MARGEN = 70;
+    let arriba = MARGEN;
+
+    if (op.logo) {
+      // El logo ocupa la mitad de arriba, o un poco menos si no hay renglones.
+      const fondo = op.renglones.length ? H * 0.46 : H - MARGEN;
+      const img = op.logo as CanvasImageSource & {
+        width: number | { baseVal: { value: number } };
+        height: number | { baseVal: { value: number } };
+      };
+      const medida = (v: typeof img.width) =>
+        typeof v === "number" ? v : v.baseVal.value;
+      const iw = medida(img.width) || 1;
+      const ih = medida(img.height) || 1;
+      const k = Math.min(anchoEn(arriba) / iw, (fondo - arriba) / ih);
+      const w = iw * k;
+      const h = ih * k;
+      const lx = (W - w) / 2;
+      const ly = arriba + (fondo - arriba - h) / 2;
+      if (op.logoEnColor) x.drawImage(op.logo, lx, ly, w, h);
+      else {
+        // Tinta sobre la forma del logo: se pinta en otro lienzo y se apoya encima.
+        const sello = document.createElement("canvas");
+        sello.width = Math.ceil(w);
+        sello.height = Math.ceil(h);
+        const xs = sello.getContext("2d");
+        if (xs) {
+          xs.drawImage(op.logo, 0, 0, w, h);
+          xs.globalCompositeOperation = "source-in";
+          xs.fillStyle = tinta;
+          xs.fillRect(0, 0, w, h);
+          x.drawImage(sello, lx, ly);
+        }
+      }
+      arriba = fondo + 40;
+    }
+
+    const renglones = op.renglones.map((r) =>
+      typeof r === "string" ? { texto: r, tamano: 1 } : { tamano: 1, ...r },
+    );
+    if (renglones.length) {
+      const familia = op.fuente ?? FUENTE_PLACA;
+      const peso = op.peso ?? 700;
+      // Con logo, mayúsculas de 70 px como en la placa original; sin logo, el texto ocupa la placa
+      // y sube hasta 110. Si no entran, más chicas.
+      const total = renglones.reduce((a, r) => a + r.tamano, 0);
+      const alto = Math.min(
+        op.logo ? 70 : 110,
+        (H - MARGEN - arriba) / (total * 1.75),
+      );
+      const usado = renglones.reduce((a, r) => a + r.tamano * alto * 1.75, 0);
+      let y = arriba + (H - MARGEN - arriba - usado) / 2;
+      x.fillStyle = tinta;
+      x.textAlign = "left";
+      for (const r of renglones) {
+        const mayus = alto * r.tamano;
+        y += mayus * 1.75;
+        const base = y - mayus * 0.6;
+        x.font = `${peso} 100px ${familia}`;
+        const cuerpo = (100 * mayus) / (x.measureText("H").actualBoundingBoxAscent || 72);
+        x.font = `${peso} ${cuerpo}px ${familia}`;
+        const m = x.measureText(r.texto);
+        const ancho = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+        const cabe = anchoEn(base - mayus);
+        const k = Math.min(1, cabe / (ancho || 1));
+        x.save();
+        x.translate(W / 2 - (ancho * k) / 2, base);
+        x.scale(k, 1);
+        x.fillText(r.texto, m.actualBoundingBoxLeft, 0);
+        x.restore();
+      }
+    }
+
+    // El canto de la placa, apenas en sombra.
+    x.strokeStyle = "rgba(60,36,10,0.55)";
+    x.lineWidth = 7;
+    const m = (W * (1 - TOPE_PLACA)) / 2;
+    x.beginPath();
+    x.moveTo(m, 0);
+    x.lineTo(W - m, 0);
+    x.lineTo(W, H);
+    x.lineTo(0, H);
+    x.closePath();
+    x.stroke();
+  }
+  const t = new CanvasTexture(lienzo);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
 }
 
 /* ---------- Texturas generadas ---------- */
@@ -1275,10 +1478,17 @@ export type Estatuilla = {
   /** Peso y exponente del rayado del cilindro. */
   rayas: { uRelieve: { value: number }; uGama: { value: number } };
   triangulos: number;
+  /**
+   * Pone la placa grabada en el frente de la base (o la cambia por otra), o la saca con `false`.
+   * Las fuentes y el logo tienen que estar cargados antes: el grabado se dibuja en el momento.
+   */
+  ponerPlaca: (placa: OpcionesPlaca | false) => void;
   dispose: () => void;
 };
 
 export type OpcionesEstatuilla = {
+  /** Placa grabada en el frente de la base. Por defecto no lleva. */
+  placa?: OpcionesPlaca | false;
   /**
    * Color de la alfombrita pegada debajo de la base, o `false` para dejarla en laca lisa. Por
    * defecto, rojo de alfombra roja.
@@ -1288,6 +1498,7 @@ export type OpcionesEstatuilla = {
 
 export function crearEstatuilla({
   fieltro: colorFieltro = 0xb3101c,
+  placa = false,
 }: OpcionesEstatuilla = {}): Estatuilla {
   const grupo = new Group();
   const desechables: { dispose: () => void }[] = [];
@@ -1439,13 +1650,44 @@ export function crearEstatuilla({
     materiales.fieltro = pano;
   }
 
+  // La placa va aparte de lo demás: se puede poner, cambiar y sacar en cualquier momento.
+  const formaPlaca = geometriaPlaca();
+  desechables.push(formaPlaca);
+  let mallaPlaca: Mesh<BufferGeometry, MeshPhysicalMaterial> | null = null;
+  const sacarPlaca = () => {
+    if (!mallaPlaca) return;
+    grupo.remove(mallaPlaca);
+    mallaPlaca.material.map?.dispose();
+    mallaPlaca.material.dispose();
+    mallaPlaca = null;
+  };
+  const ponerPlaca = (op: OpcionesPlaca | false) => {
+    sacarPlaca();
+    if (!op) return;
+    const laton = new MeshPhysicalMaterial({
+      color: 0xfff8ea,
+      metalness: 1,
+      roughness: 0.34,
+      map: texturaPlaca(op),
+      // Apoyada sobre la cara de la pirámide: que nunca pelee con ella por la profundidad.
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    mallaPlaca = new Mesh(formaPlaca, laton);
+    grupo.add(mallaPlaca);
+  };
+  ponerPlaca(placa);
+
   return {
     grupo,
     laca,
     materiales,
     rayas,
     triangulos,
+    ponerPlaca,
     dispose: () => {
+      sacarPlaca();
       for (const d of desechables) d.dispose();
     },
   };
