@@ -2,7 +2,7 @@
 
 Estatuilla dorada del gaucho con guitarra en 3D, para la web. Está hecha con [three.js](https://threejs.org) y geometría procedural: no hay modelos ni texturas para descargar. Las mallas, el martillado del poncho, las rayas del cilindro y el entorno que refleja el oro se generan en el navegador.
 
-- Gaucho facetado como la pieza real, cilindro torneado y base de laca negra.
+- Gaucho facetado como la pieza real, cilindro torneado y base de laca negra con una alfombrita roja de tela abajo.
 - Escena lista para usar: renderer transparente, entorno de teatro a oscuras, cañón cenital y contraluz.
 - O solo el modelo (`crearEstatuilla`), para meterlo en tu propia escena.
 - Sin bucle propio: vos decidís cuándo se dibuja (scroll, arrastre, giro automático).
@@ -50,6 +50,7 @@ function cuadro() {
     punteroY: 0,
     avance: 1, // de 0 a 1: hace correr los reflejos del entorno
     ascenso: 0, // cuánto baja cuando `sube` es 0 (fracción del alto)
+    inclinacion: 0, // opcional: radianes hacia adelante o atrás, para verla desde abajo
   });
   requestAnimationFrame(cuadro);
 }
@@ -111,8 +112,9 @@ Con Next.js, cargá el componente solo en el cliente (`"use client"` y, si quer�
 
 | Exporta | Qué es |
 | --- | --- |
-| `crearEscena(canvas, { dprMax? })` | Renderer, entorno, luces y cámara. Devuelve `{ medir, dibujar, triangulos, dispose }`. |
-| `crearEstatuilla()` | El modelo solo: `{ grupo, laca, materiales, rayas, triangulos, dispose }`. |
+| `crearEscena(canvas, { dprMax?, fieltro? })` | Renderer, entorno, luces y cámara. Devuelve `{ medir, dibujar, triangulos, dispose }`. |
+| `crearEstatuilla({ fieltro? })` | El modelo solo: `{ grupo, laca, materiales, rayas, triangulos, dispose }`. |
+| `fieltro` | Color de la alfombrita de abajo (cualquier color de three, por defecto `0xb3101c`) o `false` para dejar la base lisa. |
 | `ALTO` | Alto de la estatuilla en unidades de three (11,38). |
 | `RADIO` | Radio que barre la base al girar. |
 
