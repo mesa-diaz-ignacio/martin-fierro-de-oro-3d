@@ -110,19 +110,45 @@ export function Estatuilla() {
 
 Con Next.js, cargá el componente solo en el cliente (`"use client"` y, si querés, `dynamic(..., { ssr: false })`): usa `document` para generar las texturas.
 
+### Con placa propia
+
+La estatuilla viene sin placa. Para grabarle una, pasá los renglones y, si querés, tu logo:
+
+```ts
+const logo = new Image();
+logo.src = "/mi-logo.svg";
+await logo.decode();
+await document.fonts.ready; // que la fuente esté cargada antes de grabar
+
+const escena = crearEscena(lienzo, {
+  placa: {
+    logo, // opcional: se graba con la tinta de la placa (o a color con `logoEnColor: true`)
+    renglones: ["PREMIO A LA", "MEJOR COREOGRAFÍA", { texto: "EDICIÓN 2026", tamano: 0.8 }],
+    fuente: '"Oswald", sans-serif', // opcional; por defecto, una condensada del sistema
+  },
+});
+
+// Cambiarla o sacarla en cualquier momento:
+escena.ponerPlaca({ renglones: ["OTRO TEXTO"] });
+escena.ponerPlaca(false);
+```
+
+Los renglones van centrados y, si alguno no entra en el ancho de la placa (que se angosta hacia arriba), se comprime solo en horizontal, como un grabado. La landing usa el botón «Poner placa» con el texto original: MARTÍN FIERRO / de ORO / de DANZA / EDICIÓN 2026.
+
 ## API
 
 | Exporta | Qué es |
 | --- | --- |
-| `crearEscena(canvas, { dprMax?, fieltro? })` | Renderer, entorno, luces y cámara. Devuelve `{ medir, dibujar, triangulos, dispose }`. |
-| `crearEstatuilla({ fieltro? })` | El modelo solo: `{ grupo, laca, materiales, rayas, triangulos, dispose }`. |
+| `crearEscena(canvas, { dprMax?, fieltro?, placa? })` | Renderer, entorno, luces y cámara. Devuelve `{ medir, dibujar, ponerPlaca, triangulos, dispose }`. |
+| `crearEstatuilla({ fieltro?, placa? })` | El modelo solo: `{ grupo, laca, materiales, rayas, ponerPlaca, triangulos, dispose }`. |
+| `placa` | `{ renglones, logo?, logoEnColor?, fuente?, peso?, metal?, tinta? }` o `false` (por defecto, sin placa). |
 | `fieltro` | Color de la alfombrita de abajo (cualquier color de three, por defecto `0xb3101c`) o `false` para dejar la base lisa. |
 | `ALTO` | Alto de la estatuilla en unidades de three (11,38). |
 | `RADIO` | Radio que barre la base al girar. |
 
 ## Aviso
 
-Es un modelo hecho a mano e inspirado en la estatuilla del premio Martín Fierro. No lleva logos, placas ni marcas, y no tiene relación con APTRA ni con los premios.
+Es un modelo hecho a mano e inspirado en la estatuilla del premio Martín Fierro. No trae el logo de APTRA ni ninguna otra marca (la placa se graba con lo que pase quien la use), y no tiene relación con APTRA ni con los premios.
 
 ## Licencia
 
