@@ -864,47 +864,86 @@ function texturaMartillado() {
     return t;
 }
 /**
- * Pelo de la alfombrita: miles de hebras cortas y finas en todas direcciones, sobre un claro
- * parejo. Sirve de mapa (multiplica el rojo: hebras más claras y más oscuras) y de relieve.
+ * Tela de la alfombrita: un tejido de trama y urdimbre (cada hilo pasa por arriba de uno y por
+ * debajo del siguiente), con hilos apenas desparejos y pelusa suelta encima. Es un gris que
+ * multiplica el rojo y hace de relieve a la vez: lo claro es el lomo del hilo, lo oscuro el hueco.
  */
 function texturaFieltro() {
     const N = 512;
+    /** Hilos por lado de la textura. */
+    const HILOS = 32;
+    const P = N / HILOS;
     const lienzo = document.createElement("canvas");
     lienzo.width = N;
     lienzo.height = N;
     const x = lienzo.getContext("2d");
     if (x) {
-        x.fillStyle = "#d4d4d4";
+        x.fillStyle = "#2a2a2a";
         x.fillRect(0, 0, N, N);
-        x.lineCap = "round";
-        for (let i = 0; i < 16000; i++) {
-            const px = Math.random() * N;
-            const py = Math.random() * N;
-            const ang = Math.random() * Math.PI * 2;
-            const largo = 2 + Math.random() * 5;
-            const v = Math.random();
-            x.strokeStyle =
-                v > 0.55
-                    ? `rgba(255,255,255,${0.25 + Math.random() * 0.4})`
-                    : `rgba(60,60,60,${0.2 + Math.random() * 0.35})`;
-            x.lineWidth = 0.6 + Math.random() * 0.9;
-            // Solo las que tocan un borde se repiten del otro lado, para que no se vea la costura.
-            const bx = px < 8 ? [0, N] : px > N - 8 ? [0, -N] : [0];
-            const by = py < 8 ? [0, N] : py > N - 8 ? [0, -N] : [0];
-            for (const dx of bx) {
-                for (const dy of by) {
+        // Cada hilo con su grosor y su tono: el tejido real nunca es perfecto.
+        const grosor = Array.from({ length: HILOS * 2 }, () => 0.78 + Math.random() * 0.14);
+        const tono = Array.from({ length: HILOS * 2 }, () => 0.82 + Math.random() * 0.18);
+        for (let fila = 0; fila < HILOS; fila++) {
+            for (let col = 0; col < HILOS; col++) {
+                // En cada cruce se ve el hilo que va por arriba: horizontal o vertical, en damero.
+                const horizontal = (fila + col) % 2 === 0;
+                const k = horizontal ? fila : HILOS + col;
+                const ancho = P * grosor[k];
+                const cx = col * P + P / 2;
+                const cy = fila * P + P / 2;
+                // El lomo del hilo: claro al medio y oscuro hacia los bordes y hacia donde se hunde.
+                const g = horizontal
+                    ? x.createLinearGradient(cx, cy - ancho / 2, cx, cy + ancho / 2)
+                    : x.createLinearGradient(cx - ancho / 2, cy, cx + ancho / 2, cy);
+                const v = Math.round(235 * tono[k]);
+                g.addColorStop(0, "rgb(70,70,70)");
+                g.addColorStop(0.5, `rgb(${v},${v},${v})`);
+                g.addColorStop(1, "rgb(70,70,70)");
+                x.fillStyle = g;
+                const largo = P * 1.08;
+                x.beginPath();
+                if (horizontal)
+                    x.roundRect(cx - largo / 2, cy - ancho / 2, largo, ancho, ancho / 2);
+                else
+                    x.roundRect(cx - ancho / 2, cy - largo / 2, ancho, largo, ancho / 2);
+                x.fill();
+                // Las fibras torcidas del hilo: rayitas finas en diagonal sobre el lomo.
+                x.strokeStyle = "rgba(0,0,0,0.18)";
+                x.lineWidth = 0.7;
+                for (let f = -2; f <= 2; f++) {
+                    const d = (f * P) / 5;
                     x.beginPath();
-                    x.moveTo(px + dx, py + dy);
-                    x.lineTo(px + dx + Math.cos(ang) * largo, py + dy + Math.sin(ang) * largo);
+                    if (horizontal) {
+                        x.moveTo(cx + d - ancho * 0.3, cy + ancho * 0.4);
+                        x.lineTo(cx + d + ancho * 0.3, cy - ancho * 0.4);
+                    }
+                    else {
+                        x.moveTo(cx - ancho * 0.4, cy + d - ancho * 0.3);
+                        x.lineTo(cx + ancho * 0.4, cy + d + ancho * 0.3);
+                    }
                     x.stroke();
                 }
             }
+        }
+        // Pelusa: hebras sueltas y cortas por encima del tejido.
+        x.lineCap = "round";
+        for (let i = 0; i < 2500; i++) {
+            const px = Math.random() * N;
+            const py = Math.random() * N;
+            const ang = Math.random() * Math.PI * 2;
+            const largo = 3 + Math.random() * 9;
+            x.strokeStyle = `rgba(255,255,255,${0.08 + Math.random() * 0.2})`;
+            x.lineWidth = 0.5 + Math.random() * 0.6;
+            x.beginPath();
+            x.moveTo(px, py);
+            x.quadraticCurveTo(px + Math.cos(ang + 0.8) * largo * 0.6, py + Math.sin(ang + 0.8) * largo * 0.6, px + Math.cos(ang) * largo, py + Math.sin(ang) * largo);
+            x.stroke();
         }
     }
     const t = new CanvasTexture(lienzo);
     t.wrapS = RepeatWrapping;
     t.wrapT = RepeatWrapping;
-    t.repeat.set(0.6, 0.6);
+    t.repeat.set(0.5, 0.5);
     t.anisotropy = 8;
     return t;
 }
@@ -1053,14 +1092,14 @@ export function crearEstatuilla({ fieltro: colorFieltro = 0xb3101c, } = {}) {
         const pano = new MeshPhysicalMaterial({
             color: colorFieltro,
             metalness: 0,
-            roughness: 1,
+            roughness: 0.95,
             map: pelo,
             bumpMap: pelo,
-            bumpScale: 4,
-            // Brillo de terciopelo, en el color del paño: aclara las hebras que miran de costado.
+            bumpScale: 6,
+            // Brillo de tela, en el color del paño: aclara los hilos que miran de costado.
             sheen: 1,
-            sheenRoughness: 0.35,
-            sheenColor: new Color(colorFieltro).lerp(new Color(0xff5a4a), 0.5),
+            sheenRoughness: 0.4,
+            sheenColor: new Color(colorFieltro).lerp(new Color(0xff6a5a), 0.5),
         });
         const geo = fieltro();
         desechables.push(pano, pelo, geo);
